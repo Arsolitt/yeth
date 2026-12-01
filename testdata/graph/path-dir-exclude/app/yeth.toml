@@ -1,0 +1,3 @@
+[app]
+dependencies = ["../shared"]
+exclude = ["../shared/README.md"]

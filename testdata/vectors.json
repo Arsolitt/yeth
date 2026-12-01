@@ -97,5 +97,22 @@
       "../dep/skip.txt"
     ],
     "hash": "b679fe656a1b6a93df5914e72e7e394431033faf99977eacb5d605eae5eed1da"
-  }
+  },
+  "apps": [
+    { "root": "testdata/graph/single", "app": "single", "hash": "9cf3f3c6a4044276b28c92aa0a77af6d931bb4f43d9edb5e5baa13ab50f4a35c" },
+    { "root": "testdata/graph/app-dep", "app": "alpha", "hash": "cb0e76cf3eab6d928d2435093dbc7465459e43e126109120b2effb2844216b32" },
+    { "root": "testdata/graph/app-dep", "app": "beta", "hash": "0a55a55222ff0afaa2e24922a13fabc5836470eca876760f8501a0b85a3eb24b" },
+    { "root": "testdata/graph/transitive", "app": "a", "hash": "ac96bd55a09f30509ff983cc84d96a96e0cf76db4a2aee693134dfb832771ab7" },
+    { "root": "testdata/graph/transitive", "app": "b", "hash": "bad83c4776b35a294a045940d919569a6df706c65b49f15b020cb65e1db12695" },
+    { "root": "testdata/graph/transitive", "app": "c", "hash": "c2165faf1bfe6cf1dfed68198f405f1cfd41fdaca8bf7c403652104be23ef072" },
+    { "root": "testdata/graph/decl-order", "app": "first", "hash": "134fa1412ded015c1d65b695d84e78b618bd91668eca1dcd966029c7b9b4c821" },
+    { "root": "testdata/graph/decl-order", "app": "second", "hash": "5ddaae7b473d0195f90d8714dc87c1edcf79a6d674e17d3d4fb609658d8be38e" },
+    { "root": "testdata/graph/path-file", "app": "app", "hash": "4cf17d24c7160e8961ecd08eb995df395ec4618ef58fec3790f8370bbab4c254" },
+    { "root": "testdata/graph/path-dir", "app": "app", "hash": "0b6daccd0a8c40afe272fabb868f9d75959b9faf7af971fe4866ca45c953f072" },
+    { "root": "testdata/graph/path-dir-exclude", "app": "app", "hash": "4d5ad28242fa583c1bd45ce92e5c5948c7fdc911ace076886d40cfaafec0b3c6" },
+    { "root": "testdata/graph/glob", "app": "app", "hash": "8bba1e3ac10a9bc667ecb48608f3c109e1dce58e54c2f0b0479bd69d7f2f0fc1" },
+    { "root": "testdata/graph/toml-included", "app": "app", "hash": "605cd5f05b325aba3a59a01368f1bf680d5fdaa58c0f870b5f41f0ec73f673a2" },
+    { "root": "testdata/graph/toml-excluded", "app": "app", "hash": "95a3c0ba175c6c85d7370cf11a5b5b4b50af061f81909911397bf812aa5b0417" },
+    { "root": "testdata/graph/all-excluded", "app": "app", "hash": "02d4b1d08a51c1fd82e83a33affa01d18c79b483ba6ac4edf1a927f17c7e9b7d" }
+  ]
 }
