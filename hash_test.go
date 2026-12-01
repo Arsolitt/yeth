@@ -6,11 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"syscall"
 	"testing"
 )
@@ -310,8 +308,6 @@ func TestIgnoredEntriesSkippedAtRuntime(t *testing.T) {
 	if got != wantClean {
 		t.Fatalf("digest with .git/symlink present = %s, want %s", got, wantClean)
 	}
-	_ = fs.SkipDir
-	_ = strings.HasPrefix
 }
 
 // TestSymlinkTopLevelTypedErrors checks that a symlink at the entry point is
@@ -343,5 +339,14 @@ func TestSymlinkTopLevelTypedErrors(t *testing.T) {
 	var notDir *NotDirectoryError
 	if !errors.As(err, &notDir) {
 		t.Fatalf("HashDir(symlink->dir) = %v, want *NotDirectoryError", err)
+	}
+}
+
+func TestHashDirCountedContextCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	root := t.TempDir()
+	if _, _, _, err := hashDirCounted(ctx, root, "", nil, 0); !errors.Is(err, context.Canceled) {
+		t.Fatalf("hashDirCounted(cancelled ctx) = %v, want context.Canceled", err)
 	}
 }

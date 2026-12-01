@@ -97,6 +97,9 @@ func LoadApp(dir string) (*App, error) {
 		Dir:  absDir,
 	}
 	for _, dep := range cfg.App.Dependencies {
+		if strings.ContainsRune(dep, 0) {
+			return nil, fmt.Errorf("%s: dependency %q contains a null byte", configPath, dep)
+		}
 		d, err := classifyDependency(dep, absDir)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", configPath, err)

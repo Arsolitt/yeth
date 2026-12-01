@@ -20,6 +20,7 @@ demo/
 │   ├── yeth.toml
 │   ├── utils.js
 │   ├── constants.js
+│   ├── types.js
 │   └── README.md
 ├── common/              # Utilities (depends on: shared)
 │   ├── yeth.toml
@@ -37,6 +38,7 @@ demo/
 │   ├── yeth.toml
 │   ├── package.json
 │   ├── index.html
+│   ├── vite.config.js
 │   └── src/
 │       ├── main.js
 │       └── components/

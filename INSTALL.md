@@ -6,16 +6,7 @@ first release is tagged `v0.1.0`; the container image uses the semver tag
 
 ## Binary releases
 
-Artifacts follow GoReleaser naming: `yeth_<version>_<os>_<arch>.tar.gz`, with a
-
-| Platform | Artifact |
-| -------- | -------- |
-| Linux x86-64 | `yeth_<version>_linux_amd64.tar.gz` |
-| Linux ARM64 | `yeth_<version>_linux_arm64.tar.gz` |
-| macOS x86-64 | `yeth_<version>_darwin_amd64.tar.gz` |
-| macOS ARM64 | `yeth_<version>_darwin_arm64.tar.gz` |
-| Windows x86-64 | `yeth_<version>_windows_amd64.zip` |
-| Windows ARM64 | `yeth_<version>_windows_arm64.zip` |
+Artifacts follow GoReleaser naming: `yeth_<version>_<os>_<arch>.tar.gz`, with a `.zip` on Windows for the two Windows rows.
 
 Linux and macOS:
 
@@ -32,6 +23,15 @@ Windows (extract `yeth_0.1.0_windows_amd64.zip` and move `yeth.exe` onto your
 Invoke-WebRequest -Uri "https://github.com/Arsolitt/yeth/releases/download/v0.1.0/yeth_0.1.0_windows_amd64.zip" -OutFile yeth_0.1.0_windows_amd64.zip
 Expand-Archive -Path yeth_0.1.0_windows_amd64.zip -DestinationPath .\yeth
 ```
+
+| Platform | Artifact |
+| -------- | -------- |
+| Linux x86-64 | `yeth_<version>_linux_amd64.tar.gz` |
+| Linux ARM64 | `yeth_<version>_linux_arm64.tar.gz` |
+| macOS x86-64 | `yeth_<version>_darwin_amd64.tar.gz` |
+| macOS ARM64 | `yeth_<version>_darwin_arm64.tar.gz` |
+| Windows x86-64 | `yeth_<version>_windows_amd64.zip` |
+| Windows ARM64 | `yeth_<version>_windows_arm64.zip` |
 
 ## Verifying checksums
 

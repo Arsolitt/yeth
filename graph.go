@@ -290,6 +290,9 @@ func (g *Graph) compute(ctx context.Context, ordered []*App) (*Result, error) {
 	bytes := int64(0)
 
 	for i, app := range ordered {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		own, ownFiles, ownBytes, err := hashDirCounted(ctx, app.Dir, app.Dir, app.Excludes, g.workers)
 		if err != nil {
 			return nil, err
@@ -310,19 +313,12 @@ func (g *Graph) compute(ctx context.Context, ordered []*App) (*Result, error) {
 				prefix = 0x01
 			} else {
 				prefix = 0x02
-				info, err := os.Stat(dep.Path)
+				info, err := os.Lstat(dep.Path)
 				if err != nil {
 					return nil, fmt.Errorf("path dependency %q: %w", dep.Name, err)
 				}
-				if info.IsDir() {
-					sum, depFiles, depBytes, err := hashDirCounted(ctx, dep.Path, app.Dir, app.Excludes, g.workers)
-					if err != nil {
-						return nil, err
-					}
-					digest = sum
-					files += depFiles
-					bytes += depBytes
-				} else {
+				switch {
+				case info.Mode().IsRegular():
 					sum, n, err := hashFileDigest(ctx, dep.Path)
 					if err != nil {
 						return nil, err
@@ -330,6 +326,16 @@ func (g *Graph) compute(ctx context.Context, ordered []*App) (*Result, error) {
 					digest = sum
 					files++
 					bytes += n
+				case info.IsDir():
+					sum, depFiles, depBytes, err := hashDirCounted(ctx, dep.Path, app.Dir, app.Excludes, g.workers)
+					if err != nil {
+						return nil, err
+					}
+					digest = sum
+					files += depFiles
+					bytes += depBytes
+				default:
+					return nil, &NotFileOrDirectoryError{Path: dep.Name}
 				}
 			}
 

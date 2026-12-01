@@ -158,6 +158,7 @@ backend
   ├─ shared (app)
   ├─ ../config/database.json (file)
   └─ ../config/api.yaml (file)
+...
 ```
 
 ### Short hashes
@@ -176,6 +177,9 @@ $ yeth --root demo --app backend --short-hash --short-hash-length 16
 ```bash
 $ yeth --root demo --bench 3 --verbose
 Running benchmark with 3 iterations...
+Iteration 1: 337.10µs
+Iteration 2: 445.80µs
+Iteration 3: 727.60µs
 
 Benchmark results:
   Iterations: 3

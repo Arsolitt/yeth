@@ -99,6 +99,9 @@ func New(opts Options) (*Engine, error) {
 func (e *Engine) Discover(ctx context.Context) (*Graph, error) {
 	var configPaths []string
 	walkErr := filepath.WalkDir(e.Root, func(path string, d fs.DirEntry, err error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
@@ -121,9 +124,16 @@ func (e *Engine) Discover(ctx context.Context) (*Graph, error) {
 	}
 	sort.Strings(configPaths)
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	apps := make([]*App, 0, len(configPaths))
 	byName := make(map[string]*App, len(configPaths))
 	for i, cfgPath := range configPaths {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		app, err := LoadApp(filepath.Dir(cfgPath))
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", cfgPath, err)

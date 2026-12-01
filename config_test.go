@@ -185,3 +185,17 @@ func TestDependencyKindString(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadAppDependencyContainsNullByte(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, ConfigFileName)
+	// The \\u0000 escape decodes to a NUL byte in the dependency string.
+	writeConfig(t, dir, "[app]\ndependencies = [\"dep\\u0000x\"]\n")
+	_, err := LoadApp(dir)
+	if err == nil {
+		t.Fatal("LoadApp: want error for dependency containing NUL byte, got nil")
+	}
+	if !strings.Contains(err.Error(), configPath) {
+		t.Errorf("error = %v, want it to reference the config path %q", err, configPath)
+	}
+}

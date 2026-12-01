@@ -94,13 +94,15 @@ func hashDirCounted(ctx context.Context, root, matchRoot string, excludes []Excl
 	// A job records a regular file to hash together with its hash-relative
 	// path (relative to root, used in the digest).
 	type job struct {
-		idx     int
 		hashRel string
 		abs     string
 	}
 	jobs := make([]job, 0, 64)
 
 	walkFn := func(path string, d fs.DirEntry, err error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err != nil {
 			if path == root {
 				return fmt.Errorf("hash %s: %w", root, err)
@@ -150,11 +152,15 @@ func hashDirCounted(ctx context.Context, root, matchRoot string, excludes []Excl
 		if err != nil {
 			return fmt.Errorf("compute hash path for %s: %w", path, err)
 		}
-		jobs = append(jobs, job{idx: len(jobs), hashRel: filepath.ToSlash(hashRel), abs: path})
+		jobs = append(jobs, job{hashRel: filepath.ToSlash(hashRel), abs: path})
 		return nil
 	}
 
 	if err := filepath.WalkDir(root, walkFn); err != nil {
+		return sum, 0, 0, err
+	}
+
+	if err := ctx.Err(); err != nil {
 		return sum, 0, 0, err
 	}
 

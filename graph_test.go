@@ -570,3 +570,92 @@ func differs(a, b []string) bool {
 	}
 	return false
 }
+func TestDiscoverContextCancellation(t *testing.T) {
+	root := t.TempDir()
+	writeApp(t, root, "app")
+	eng, err := New(Options{Root: root, Concurrency: 1})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := eng.Discover(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Discover(cancelled ctx) = %v, want context.Canceled", err)
+	}
+}
+
+func TestHashesContextCancellationAllExcluded(t *testing.T) {
+	root := t.TempDir()
+	appDir := writeApp(t, root, "app")
+	writeFile(t, filepath.Join(appDir, "f.txt"), "x\n")
+	// Exclude every file so the app has no hashable files.
+	writeAppFile(t, appDir, "[app]\ndependencies = []\nexclude = [\"*\"]\n")
+
+	g, err := discover(t, root)
+	if err != nil {
+		t.Fatalf("Discover: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := g.Hashes(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Hashes(cancelled ctx, all excluded) = %v, want context.Canceled", err)
+	}
+}
+
+func TestHashesPathDependencySymlinkErrors(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+
+	writeFile(t, filepath.Join(root, "target-dir", "inner.txt"), "d\n")
+	writeFile(t, filepath.Join(root, "target-file.txt"), "f\n")
+
+	appDirDir := filepath.Join(root, "app-dir")
+	appFileDir := filepath.Join(root, "app-file")
+	if err := os.MkdirAll(appDirDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(appFileDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	dirLink := filepath.Join(appDirDir, "link")
+	fileLink := filepath.Join(appFileDir, "link")
+	if err := os.Symlink(filepath.Join(root, "target-dir"), dirLink); err != nil {
+		t.Skipf("symlink unsupported: %v", err)
+	}
+	if err := os.Symlink(filepath.Join(root, "target-file.txt"), fileLink); err != nil {
+		t.Skipf("symlink unsupported: %v", err)
+	}
+
+	writeAppFile(t, appDirDir, "[app]\ndependencies = [\"./link\"]\n")
+	writeAppFile(t, appFileDir, "[app]\ndependencies = [\"./link\"]\n")
+
+	g, err := discover(t, root)
+	if err != nil {
+		t.Fatalf("Discover: %v", err)
+	}
+
+	// Validate treats path dependencies as existence-only: symlink deps pass.
+	if err := g.Validate(); err != nil {
+		t.Fatalf("Validate = %v, want nil for symlink path dep", err)
+	}
+
+	var notFileOrDir *NotFileOrDirectoryError
+
+	// HashesFor fails on a symlink-to-directory path dependency and returns no hash.
+	_, err = hashApp(t, ctx, root, "app-dir")
+	if !errors.As(err, &notFileOrDir) {
+		t.Fatalf("HashesFor(app-dir) = %v, want *NotFileOrDirectoryError", err)
+	}
+
+	// HashesFor fails on a symlink-to-file path dependency and returns no hash.
+	_, err = hashApp(t, ctx, root, "app-file")
+	if !errors.As(err, &notFileOrDir) {
+		t.Fatalf("HashesFor(app-file) = %v, want *NotFileOrDirectoryError", err)
+	}
+
+	// Hashes (whole graph) fails on the symlink path dependency.
+	if _, err = g.Hashes(ctx); !errors.As(err, &notFileOrDir) {
+		t.Fatalf("Hashes = %v, want *NotFileOrDirectoryError", err)
+	}
+}
