@@ -1,0 +1,14 @@
+[app]
+dependencies = [
+    "frontend",
+    "backend",
+    "../shared",
+    "./local",
+    "a/b",
+]
+exclude = [
+    "node_modules",
+    "*.log",
+    "../shared/README.md",
+    "src/generated",
+]

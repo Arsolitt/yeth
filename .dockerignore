@@ -1,8 +1,9 @@
-target/
+dist/
 
 .git/
 .gitignore
-
+specs/
+.github/
 .vscode/
 .idea/
 *.swp

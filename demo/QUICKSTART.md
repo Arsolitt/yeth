@@ -3,8 +3,8 @@
 ## 🚀 Run Demo in 30 seconds
 
 ```bash
-# From project root
-cargo build --release
+# Build the binary from project root
+go build -o /tmp/yeth ./cmd/yeth
 cd demo
 ./quick-test.sh
 ```
@@ -18,6 +18,9 @@ The demo includes **5 applications** with various dependency types:
 3. **backend** - API service (→ common, shared, config files)
 4. **frontend** - Web app (→ backend, shared, config dir)
 5. **admin** - Admin panel (→ frontend, backend, common, shared dir)
+
+> Hash values use the v2 framing, so any previously committed `yeth.version`
+> short hashes no longer match. Re-run `--write-versions` to regenerate them.
 
 ## 🧪 Run Full Tests
 
@@ -37,22 +40,21 @@ Tests verify:
 
 ```bash
 # Show all hashes
-../target/release/yeth --root .
+/tmp/yeth --root .
 
 # Show dependency graph
-../target/release/yeth --root . --show-graph
+/tmp/yeth --root . --show-graph
 
 # Get specific app hash
-../target/release/yeth --root . --app frontend --hash-only
+/tmp/yeth --root . --app frontend --hash-only
 
 # Save version files
-../target/release/yeth --root . --write-versions
+/tmp/yeth --root . --write-versions
 ```
 
 ## 🔍 Explore More
 
 - **[README.md](README.md)** - Full documentation
-- **[EXAMPLES.md](EXAMPLES.md)** - Copy-paste command examples
 - **[test.sh](test.sh)** - Automated test scenarios
 
 ## 💡 Quick Experiments
@@ -60,13 +62,13 @@ Tests verify:
 ### 1. See hash propagation
 ```bash
 # Get frontend hash
-../target/release/yeth --root . --app frontend --hash-only
+/tmp/yeth --root . --app frontend --hash-only
 
 # Modify dependency
 echo "// change" >> shared/utils.js
 
 # Check hash again (will be different!)
-../target/release/yeth --root . --app frontend --hash-only
+/tmp/yeth --root . --app frontend --hash-only
 
 # Revert
 git checkout shared/utils.js
@@ -79,23 +81,27 @@ mkdir -p frontend/node_modules
 echo "test" > frontend/node_modules/test.js
 
 # Hash won't change (node_modules is excluded)
-../target/release/yeth --root . --app frontend --hash-only
+/tmp/yeth --root . --app frontend --hash-only
 
 # Cleanup
 rm -rf frontend/node_modules
 ```
 
+v2 exclusion patterns match path globs, so `*.log`, `dist/`, and `node_modules/`
+all work. Prefix matching (matching a path's leading characters) is no longer
+supported; use explicit globs or directory names instead.
+
 ### 3. CI/CD simulation
 ```bash
 # Save current hash
-HASH=$(../target/release/yeth --root . --app backend --hash-only)
+HASH=$(/tmp/yeth --root . --app backend --hash-only)
 echo $HASH > .last-build-hash
 
 # Make change
 echo "// update" >> backend/main.rs
 
 # Compare hashes
-NEW_HASH=$(../target/release/yeth --root . --app backend --hash-only)
+NEW_HASH=$(/tmp/yeth --root . --app backend --hash-only)
 if [ "$HASH" != "$NEW_HASH" ]; then
     echo "Changes detected - rebuild needed!"
 fi
@@ -110,9 +116,9 @@ rm .last-build-hash
 ```
 demo/
 ├── shared/           # JS library - base dependency
-├── common/           # Rust library - depends on shared
+├── common/           # Utility library - depends on shared
 ├── config/           # Config files - used as path dependencies
-├── backend/          # Rust API - depends on common, shared, config
+├── backend/          # API service - depends on common, shared, config
 ├── frontend/         # Web app - depends on backend, shared, config
 └── admin/            # Admin panel - depends on all apps + shared dir
 ```
@@ -130,4 +136,3 @@ demo/
 ---
 
 **Need help?** Check [README.md](README.md) for detailed documentation.
-

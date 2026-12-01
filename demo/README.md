@@ -8,6 +8,10 @@ This demo project demonstrates various features of `yeth`:
 - Circular dependency detection
 - Hash calculation with dependencies
 
+> Hash values were computed with the v2 framing, so any previously committed
+> `yeth.version` short hashes no longer match. Re-run `--write-versions` to
+> regenerate them.
+
 ## Structure
 
 ```
@@ -71,63 +75,75 @@ admin
   Note: excludes ../shared/README.md from hash
 ```
 
-## Testing Commands
+## Building yeth
 
-From the project root:
+From the repository root:
 
 ```bash
-# Build yeth
-cargo build --release
+# Build the binary once
+go build -o /tmp/yeth ./cmd/yeth
+```
 
+For one-off runs you can skip the build and use `go run` instead:
+
+```bash
+go run ./cmd/yeth --root demo
+```
+
+## Testing Commands
+
+From the project root, using the binary built above:
+
+```bash
 # Show all application hashes
-./target/release/yeth --root demo
+/tmp/yeth --root demo
 
 # Show dependency graph
-./target/release/yeth --root demo --show-graph
+/tmp/yeth --root demo --show-graph
 
 # Show specific app hash
-./target/release/yeth --root demo --app frontend
+/tmp/yeth --root demo --app frontend
 
 # Get only hash (for scripts)
-./target/release/yeth --root demo --app backend --hash-only
+/tmp/yeth --root demo --app backend --hash-only
 
 # Show with statistics
-./target/release/yeth --root demo --verbose
+/tmp/yeth --root demo --verbose
 
 # Save hashes to yeth.version files
-./target/release/yeth --root demo --write-versions
+/tmp/yeth --root demo --write-versions
 ```
 
 ## Testing Scenarios
 
 ### 1. Basic hash calculation
 ```bash
-./target/release/yeth --root demo
+/tmp/yeth --root demo
 ```
 Should output hashes for all 5 applications (shared, common, backend, frontend, admin).
 
 ### 2. Dependency changes propagation
 ```bash
 # Get initial hash for frontend
-./target/release/yeth --root demo --app frontend --hash-only
+/tmp/yeth --root demo --app frontend --hash-only
 
 # Modify shared library
 echo "// comment" >> demo/shared/utils.js
 
 # Check frontend hash again - should be different!
-./target/release/yeth --root demo --app frontend --hash-only
+/tmp/yeth --root demo --app frontend --hash-only
 ```
 
 ### 3. Path dependency changes
 ```bash
 # Get backend hash
-./target/release/yeth --root demo --app backend --hash-only
+/tmp/yeth --root demo --app backend --hash-only
 
 # Modify config file
 echo '  "extra": true' >> demo/config/database.json
 
 # Check backend hash - should change
-./target/release/yeth --root demo --app backend --hash-only
+/tmp/yeth --root demo --app backend --hash-only
 ```
 
 ### 4. Exclusion patterns
@@ -137,22 +153,26 @@ mkdir -p demo/frontend/node_modules/somepackage
 echo "content" > demo/frontend/node_modules/somepackage/index.js
 
 # Hash should NOT change (node_modules is excluded)
-./target/release/yeth --root demo --app frontend --hash-only
+/tmp/yeth --root demo --app frontend --hash-only
 ```
+
+v2 exclusion patterns match path globs, so `*.log`, `dist/`, and `node_modules/`
+all work. Prefix matching (matching a path's leading characters) is no longer
+supported; use explicit globs or directory names instead.
 
 ### 5. Path-based exclusions in admin
 ```bash
 # Get admin hash
-./target/release/yeth --root demo --app admin --hash-only
+/tmp/yeth --root demo --app admin --hash-only
 
 # Modify shared/README.md
 echo "update" >> demo/shared/README.md
 
 # Admin hash should NOT change (../shared/README.md is excluded)
-./target/release/yeth --root demo --app admin --hash-only
+/tmp/yeth --root demo --app admin --hash-only
 
 # But shared hash SHOULD change
-./target/release/yeth --root demo --app shared --hash-only
+/tmp/yeth --root demo --app shared --hash-only
 ```
 
 ## Expected Behavior
@@ -172,4 +192,3 @@ rm -f demo/*/yeth.version
 rm -rf demo/frontend/node_modules
 rm -rf demo/backend/target
 ```
-
