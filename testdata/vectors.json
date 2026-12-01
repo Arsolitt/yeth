@@ -1,0 +1,101 @@
+{
+  "files": [
+    {
+      "path": "testdata/hash/files/basic.txt",
+      "hash": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447"
+    },
+    {
+      "path": "testdata/hash/files/unicode/naïve.txt",
+      "hash": "5a7890cf219385d3a6884ee3f66215d89adf3a4f2dbc12dcc0b5a55cc20ddcea"
+    },
+    {
+      "path": "testdata/hash/files/yeth.toml",
+      "hash": "2ae498aa67d493069fcd35f05f054966e5d6b4cfdbc173db405bd2a7619d2253"
+    }
+  ],
+  "dirs": [
+    {
+      "path": "testdata/hash/dirs/basic",
+      "excludes": null,
+      "hash": "260a448c88bc871d005f83be1ae174ff3d8a45d426ac1c3e726648e61f20caf0"
+    },
+    {
+      "path": "testdata/hash/dirs/sort",
+      "excludes": null,
+      "hash": "989104760bc1c2b9cd1d252d899f4d9453146dac347814aac80df0670ae443c2"
+    },
+    {
+      "path": "testdata/hash/dirs/name-a",
+      "excludes": null,
+      "hash": "40d0d5ee7010f64c1a79de0287080972b739af11139e1bd5b52d8742bad16676"
+    },
+    {
+      "path": "testdata/hash/dirs/name-b",
+      "excludes": null,
+      "hash": "7297487211392612590b5c856c229733ce1125acc3364ec64f4229bcc84e47b6"
+    },
+    {
+      "path": "testdata/hash/dirs/unicode",
+      "excludes": null,
+      "hash": "ef16edac6f8e5b93d92d5ad7d49c17c550aab4d65cd2b033b225b28d14dfdbc1"
+    },
+    {
+      "path": "testdata/hash/dirs/nested",
+      "excludes": null,
+      "hash": "139b4ee6d91feb824f76e78c6fb5ebf47453f4682b24b6ae16211eeada4af9f8"
+    },
+    {
+      "path": "testdata/hash/dirs/glob",
+      "excludes": [
+        "*.log"
+      ],
+      "hash": "b679fe656a1b6a93df5914e72e7e394431033faf99977eacb5d605eae5eed1da"
+    },
+    {
+      "path": "testdata/hash/dirs/component",
+      "excludes": [
+        "node_modules"
+      ],
+      "hash": "cd3788ee3bb56e5f1b1684a26123b44e05d6bc950140269afdaef6e338e119aa"
+    },
+    {
+      "path": "testdata/hash/dirs/exact",
+      "excludes": [
+        "sub/skip.txt"
+      ],
+      "hash": "a8aa80faf42300d4398846d49866ecc8264edd72ba5b5e9f09fc0627d7a9e62f"
+    },
+    {
+      "path": "testdata/hash/dirs/subtree",
+      "excludes": [
+        "data/sub"
+      ],
+      "hash": "d81a73c8ceeb8f4126fdf5b086e4992263d84a019176d4ab61a0a5c9fa838139"
+    },
+    {
+      "path": "testdata/hash/dirs/all-excluded",
+      "excludes": [
+        "*"
+      ],
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "testdata/hash/dirs/ignored",
+      "excludes": null,
+      "hash": "dc3fe9983cd0ec4be7ad75e037f0b1e3615a8830be6e2b21a0595d28ea0ae896"
+    },
+    {
+      "path": "testdata/hash/dirs/with-yeth-toml",
+      "excludes": null,
+      "hash": "e9d0d4f6319286d4226f303230b88e73296d3a1c3a2f20e7fa5efb46faab59f9"
+    }
+  ],
+  "matchRoot": {
+    "root": "testdata/hash/matchroot/dep",
+    "matchRoot": "testdata/hash/matchroot/app",
+    "excludes": [
+      "../dep/skip.txt"
+    ],
+    "hash": "b679fe656a1b6a93df5914e72e7e394431033faf99977eacb5d605eae5eed1da"
+  }
+}
