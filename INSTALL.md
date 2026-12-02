@@ -1,86 +1,114 @@
 # Installing yeth
 
-## Binary Releases
+yeth is distributed as prebuilt binaries, a container image, and source. The
+first release is tagged `v0.1.0`; the container image uses the semver tag
+`0.1.0` (without the `v` prefix). Examples below use `v0.1.0` / `0.1.0`.
 
-Download the latest version for your platform from the [Releases](https://github.com/arsolitt/yeth/releases) page:
+## Binary releases
 
-### Linux (x86_64)
+Artifacts follow GoReleaser naming: `yeth_<version>_<os>_<arch>.tar.gz`, with a `.zip` on Windows for the two Windows rows.
+
+Linux and macOS:
 
 ```bash
-# Standard build
-wget https://github.com/arsolitt/yeth/releases/latest/download/yeth-x86_64-unknown-linux-gnu.tar.gz
-tar xzf yeth-x86_64-unknown-linux-gnu.tar.gz
-sudo mv yeth /usr/local/bin/
-
-# Or static build (musl)
-wget https://github.com/arsolitt/yeth/releases/latest/download/yeth-x86_64-unknown-linux-musl.tar.gz
-tar xzf yeth-x86_64-unknown-linux-musl.tar.gz
+curl -fLO https://github.com/Arsolitt/yeth/releases/download/v0.1.0/yeth_0.1.0_linux_amd64.tar.gz
+tar xzf yeth_0.1.0_linux_amd64.tar.gz
 sudo mv yeth /usr/local/bin/
 ```
 
-### Linux (ARM64)
+Windows (extract `yeth_0.1.0_windows_amd64.zip` and move `yeth.exe` onto your
+`PATH`):
 
-```bash
-wget https://github.com/arsolitt/yeth/releases/latest/download/yeth-aarch64-unknown-linux-gnu.tar.gz
-tar xzf yeth-aarch64-unknown-linux-gnu.tar.gz
-sudo mv yeth /usr/local/bin/
+```powershell
+Invoke-WebRequest -Uri "https://github.com/Arsolitt/yeth/releases/download/v0.1.0/yeth_0.1.0_windows_amd64.zip" -OutFile yeth_0.1.0_windows_amd64.zip
+Expand-Archive -Path yeth_0.1.0_windows_amd64.zip -DestinationPath .\yeth
 ```
 
-### macOS (Intel)
+| Platform | Artifact |
+| -------- | -------- |
+| Linux x86-64 | `yeth_<version>_linux_amd64.tar.gz` |
+| Linux ARM64 | `yeth_<version>_linux_arm64.tar.gz` |
+| macOS x86-64 | `yeth_<version>_darwin_amd64.tar.gz` |
+| macOS ARM64 | `yeth_<version>_darwin_arm64.tar.gz` |
+| Windows x86-64 | `yeth_<version>_windows_amd64.zip` |
+| Windows ARM64 | `yeth_<version>_windows_arm64.zip` |
+
+## Verifying checksums
+
+Each release ships `yeth_<version>_checksums.txt`. Verify a download against it:
+
+Linux and macOS:
+
+The checksums file lists every artifact, so verify a single download with
+`--ignore-missing` (missing entries are reported as OK):
 
 ```bash
-curl -LO https://github.com/arsolitt/yeth/releases/latest/download/yeth-x86_64-apple-darwin.tar.gz
-tar xzf yeth-x86_64-apple-darwin.tar.gz
-sudo mv yeth /usr/local/bin/
+curl -fLO https://github.com/Arsolitt/yeth/releases/download/v0.1.0/yeth_0.1.0_checksums.txt
+sha256sum --ignore-missing -c yeth_0.1.0_checksums.txt
 ```
 
-### macOS (Apple Silicon)
+Windows (PowerShell):
 
-```bash
-curl -LO https://github.com/arsolitt/yeth/releases/latest/download/yeth-aarch64-apple-darwin.tar.gz
-tar xzf yeth-aarch64-apple-darwin.tar.gz
-sudo mv yeth /usr/local/bin/
+```powershell
+$expected = (Select-String -Path yeth_0.1.0_checksums.txt -Pattern windows_amd64).Line.Split()[0]
+$actual   = (Get-FileHash yeth_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
+if ($actual -eq $expected) { "OK" } else { "FAILED" }
 ```
 
-### Windows
-
-Download `yeth-x86_64-pc-windows-msvc.zip` from the releases page and extract it to your desired directory.
-
-## Verifying Checksums
-
-Each release includes `.sha256` files for integrity verification:
+## Install with Go
 
 ```bash
-# Linux/macOS
-sha256sum -c yeth-x86_64-unknown-linux-gnu.tar.gz.sha256
+# Pin the first release
+go install github.com/Arsolitt/yeth/cmd/yeth@v0.1.0
 
-# Windows (PowerShell)
-$hash = (Get-FileHash yeth-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
-$expected = (Get-Content yeth-x86_64-pc-windows-msvc.zip.sha256).Split()[0]
-if ($hash -eq $expected) { "OK" } else { "FAILED" }
+# Or the latest tagged release
+go install github.com/Arsolitt/yeth/cmd/yeth@latest
 ```
 
-## Docker
+The binary is placed in `$GOBIN` (or `$HOME/go/bin` if `GOBIN` is unset).
+
+## Install with Docker
 
 ```bash
-# From GitHub Container Registry
-docker pull ghcr.io/arsolitt/yeth:latest
+docker pull ghcr.io/arsolitt/yeth:0.1.0
 
-# Usage
-docker run --rm -v $(pwd):/workspace ghcr.io/arsolitt/yeth:latest [arguments]
+docker run --rm -v "$(pwd)":/workspace -w /workspace \
+    ghcr.io/arsolitt/yeth:0.1.0 --root .
 ```
 
-## Building from Source
+`--write-versions` writes `yeth.version` files into the workspace, so the mount
+must be writable. Bind a writable directory, or pass `--user` so the container
+runs as the current user and can write into it:
 
 ```bash
-git clone https://github.com/arsolitt/yeth.git
+docker run --rm -v "$(pwd)":/workspace -w /workspace \
+    --user "$(id -u):$(id -g)" \
+    ghcr.io/arsolitt/yeth:0.1.0 --root . --write-versions
+```
+
+## Build from source
+
+```bash
+git clone https://github.com/Arsolitt/yeth.git
 cd yeth
-cargo build --release
-sudo mv target/release/yeth /usr/local/bin/
+
+# Build the binary
+go build -o yeth ./cmd/yeth
+
+# Or run without building
+go run ./cmd/yeth --root demo
 ```
 
-## Verifying Installation
+## Verify the installation
 
 ```bash
+# Print the build version
 yeth --version
+
+# Hash a single application, output only the digest
+yeth --root demo --app backend --hash-only
 ```
+
+The `--hash-only` output is exactly the digest followed by a newline, with
+nothing on stderr. See [README.md](README.md) for the full flag reference, the
+`yeth.toml` schema, the exclude rules, and the v2 hash algorithm.

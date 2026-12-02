@@ -1,0 +1,118 @@
+{
+  "files": [
+    {
+      "path": "testdata/hash/files/basic.txt",
+      "hash": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447"
+    },
+    {
+      "path": "testdata/hash/files/unicode/naïve.txt",
+      "hash": "5a7890cf219385d3a6884ee3f66215d89adf3a4f2dbc12dcc0b5a55cc20ddcea"
+    },
+    {
+      "path": "testdata/hash/files/yeth.toml",
+      "hash": "2ae498aa67d493069fcd35f05f054966e5d6b4cfdbc173db405bd2a7619d2253"
+    }
+  ],
+  "dirs": [
+    {
+      "path": "testdata/hash/dirs/basic",
+      "excludes": null,
+      "hash": "260a448c88bc871d005f83be1ae174ff3d8a45d426ac1c3e726648e61f20caf0"
+    },
+    {
+      "path": "testdata/hash/dirs/sort",
+      "excludes": null,
+      "hash": "989104760bc1c2b9cd1d252d899f4d9453146dac347814aac80df0670ae443c2"
+    },
+    {
+      "path": "testdata/hash/dirs/name-a",
+      "excludes": null,
+      "hash": "40d0d5ee7010f64c1a79de0287080972b739af11139e1bd5b52d8742bad16676"
+    },
+    {
+      "path": "testdata/hash/dirs/name-b",
+      "excludes": null,
+      "hash": "7297487211392612590b5c856c229733ce1125acc3364ec64f4229bcc84e47b6"
+    },
+    {
+      "path": "testdata/hash/dirs/unicode",
+      "excludes": null,
+      "hash": "ef16edac6f8e5b93d92d5ad7d49c17c550aab4d65cd2b033b225b28d14dfdbc1"
+    },
+    {
+      "path": "testdata/hash/dirs/nested",
+      "excludes": null,
+      "hash": "139b4ee6d91feb824f76e78c6fb5ebf47453f4682b24b6ae16211eeada4af9f8"
+    },
+    {
+      "path": "testdata/hash/dirs/glob",
+      "excludes": [
+        "*.log"
+      ],
+      "hash": "b679fe656a1b6a93df5914e72e7e394431033faf99977eacb5d605eae5eed1da"
+    },
+    {
+      "path": "testdata/hash/dirs/component",
+      "excludes": [
+        "node_modules"
+      ],
+      "hash": "cd3788ee3bb56e5f1b1684a26123b44e05d6bc950140269afdaef6e338e119aa"
+    },
+    {
+      "path": "testdata/hash/dirs/exact",
+      "excludes": [
+        "sub/skip.txt"
+      ],
+      "hash": "a8aa80faf42300d4398846d49866ecc8264edd72ba5b5e9f09fc0627d7a9e62f"
+    },
+    {
+      "path": "testdata/hash/dirs/subtree",
+      "excludes": [
+        "data/sub"
+      ],
+      "hash": "d81a73c8ceeb8f4126fdf5b086e4992263d84a019176d4ab61a0a5c9fa838139"
+    },
+    {
+      "path": "testdata/hash/dirs/all-excluded",
+      "excludes": [
+        "*"
+      ],
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "testdata/hash/dirs/ignored",
+      "excludes": null,
+      "hash": "dc3fe9983cd0ec4be7ad75e037f0b1e3615a8830be6e2b21a0595d28ea0ae896"
+    },
+    {
+      "path": "testdata/hash/dirs/with-yeth-toml",
+      "excludes": null,
+      "hash": "e9d0d4f6319286d4226f303230b88e73296d3a1c3a2f20e7fa5efb46faab59f9"
+    }
+  ],
+  "matchRoot": {
+    "root": "testdata/hash/matchroot/dep",
+    "matchRoot": "testdata/hash/matchroot/app",
+    "excludes": [
+      "../dep/skip.txt"
+    ],
+    "hash": "b679fe656a1b6a93df5914e72e7e394431033faf99977eacb5d605eae5eed1da"
+  },
+  "apps": [
+    { "root": "testdata/graph/single", "app": "single", "hash": "9cf3f3c6a4044276b28c92aa0a77af6d931bb4f43d9edb5e5baa13ab50f4a35c" },
+    { "root": "testdata/graph/app-dep", "app": "alpha", "hash": "cb0e76cf3eab6d928d2435093dbc7465459e43e126109120b2effb2844216b32" },
+    { "root": "testdata/graph/app-dep", "app": "beta", "hash": "0a55a55222ff0afaa2e24922a13fabc5836470eca876760f8501a0b85a3eb24b" },
+    { "root": "testdata/graph/transitive", "app": "a", "hash": "ac96bd55a09f30509ff983cc84d96a96e0cf76db4a2aee693134dfb832771ab7" },
+    { "root": "testdata/graph/transitive", "app": "b", "hash": "bad83c4776b35a294a045940d919569a6df706c65b49f15b020cb65e1db12695" },
+    { "root": "testdata/graph/transitive", "app": "c", "hash": "c2165faf1bfe6cf1dfed68198f405f1cfd41fdaca8bf7c403652104be23ef072" },
+    { "root": "testdata/graph/decl-order", "app": "first", "hash": "134fa1412ded015c1d65b695d84e78b618bd91668eca1dcd966029c7b9b4c821" },
+    { "root": "testdata/graph/decl-order", "app": "second", "hash": "5ddaae7b473d0195f90d8714dc87c1edcf79a6d674e17d3d4fb609658d8be38e" },
+    { "root": "testdata/graph/path-file", "app": "app", "hash": "4cf17d24c7160e8961ecd08eb995df395ec4618ef58fec3790f8370bbab4c254" },
+    { "root": "testdata/graph/path-dir", "app": "app", "hash": "0b6daccd0a8c40afe272fabb868f9d75959b9faf7af971fe4866ca45c953f072" },
+    { "root": "testdata/graph/path-dir-exclude", "app": "app", "hash": "4d5ad28242fa583c1bd45ce92e5c5948c7fdc911ace076886d40cfaafec0b3c6" },
+    { "root": "testdata/graph/glob", "app": "app", "hash": "8bba1e3ac10a9bc667ecb48608f3c109e1dce58e54c2f0b0479bd69d7f2f0fc1" },
+    { "root": "testdata/graph/toml-included", "app": "app", "hash": "605cd5f05b325aba3a59a01368f1bf680d5fdaa58c0f870b5f41f0ec73f673a2" },
+    { "root": "testdata/graph/toml-excluded", "app": "app", "hash": "95a3c0ba175c6c85d7370cf11a5b5b4b50af061f81909911397bf812aa5b0417" },
+    { "root": "testdata/graph/all-excluded", "app": "app", "hash": "02d4b1d08a51c1fd82e83a33affa01d18c79b483ba6ac4edf1a927f17c7e9b7d" }
+  ]
+}

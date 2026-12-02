@@ -1,0 +1,2 @@
+[app]
+dependencies = ["../shared1", "../shared2"]

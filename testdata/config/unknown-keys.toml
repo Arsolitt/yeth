@@ -1,0 +1,5 @@
+[app]
+dependencies = ["shared"]
+exclude = ["*.tmp"]
+version = "0.0.2"
+maintainer = "Arsolitt"

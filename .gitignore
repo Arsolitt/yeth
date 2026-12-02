@@ -1,2 +1,5 @@
 target
-example
+/yeth
+/yeth.exe
+/dist/
+coverage.out

@@ -1,0 +1,30 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  settings:
+    errcheck:
+      # CLI output writes and deferred cleanup errors are conventionally
+      # ignored; the writers are os.Stdout/os.Stderr and the calls are deferred.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintln
+        - fmt.Fprintf
+        - (*os.File).Close
+        - os.Remove
+  exclusions:
+    warn-unused: false
+    rules:
+      # hash.go copies into fixed-size arrays with explicit loops by design.
+      - linters:
+          - staticcheck
+        text: 'S1001'
+        path: 'hash\.go'
+      # Test-only style suggestion; keep the readable predicate.
+      - linters:
+          - staticcheck
+        text: 'QF1001'
+        path: 'hash_test\.go'

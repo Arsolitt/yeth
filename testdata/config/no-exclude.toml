@@ -1,0 +1,5 @@
+[app]
+dependencies = [
+    "common",
+    "../config/database.json",
+]

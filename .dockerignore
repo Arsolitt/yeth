@@ -1,8 +1,12 @@
+dist/
 target/
+/yeth
+coverage.out
 
 .git/
 .gitignore
-
+specs/
+.github/
 .vscode/
 .idea/
 *.swp
