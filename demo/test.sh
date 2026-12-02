@@ -5,6 +5,10 @@
 
 set -euo pipefail
 
+# Failure accumulator: every failed assertion sets fail=1 and the script exits
+# with that status at the end instead of silently succeeding.
+fail=0
+
 # Resolve directories from this script's location so it works from any cwd.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -47,6 +51,37 @@ echo "=== Test 2: Show dependency graph ==="
 )
 
 echo ""
+echo "=== Test 2b: Verify graph output for path dependencies ==="
+GRAPH_OUTPUT=""
+GRAPH_RAN=1
+if ! GRAPH_OUTPUT=$(
+  cd "$DEMO_DIR"
+  "$YETH" --root . --show-graph
+); then
+  GRAPH_RAN=0
+fi
+
+GRAPH_OK=1
+if [ "$GRAPH_RAN" -eq 0 ]; then
+    GRAPH_OK=0
+fi
+case "$GRAPH_OUTPUT" in
+    *"Dependency graph:"*) ;;
+    *) GRAPH_OK=0 ;;
+esac
+printf '%s\n' "$GRAPH_OUTPUT" | grep -Eq '\(app\)$' || GRAPH_OK=0
+# Path dependencies print the path exactly as declared, so the frontend's
+# ../config dependency appears as a directory entry with that literal path.
+printf '%s\n' "$GRAPH_OUTPUT" | grep -Eq '\.\./config \(dir\)$' || GRAPH_OK=0
+
+if [ "$GRAPH_OK" -eq 1 ]; then
+    echo "✓ Graph shows (app) and declared path (dir) entries"
+else
+    echo "✗ Graph output missing expected entries"
+    fail=1
+fi
+
+echo ""
 echo "=== Test 3: Get specific app hash ==="
 echo -n "Frontend hash: "
 (
@@ -77,6 +112,7 @@ if [ "$INITIAL_HASH" != "$NEW_HASH" ]; then
     echo "✓ Hash changed correctly (dependency change detected)"
 else
     echo "✗ Hash didn't change (unexpected)"
+    fail=1
 fi
 
 # Revert change
@@ -106,6 +142,7 @@ if [ "$INITIAL_HASH" != "$NEW_HASH" ]; then
     echo "✓ Hash changed correctly (path dependency change detected)"
 else
     echo "✗ Hash didn't change (unexpected)"
+    fail=1
 fi
 
 # Revert
@@ -135,6 +172,7 @@ if [ "$INITIAL_HASH" = "$NEW_HASH" ]; then
     echo "✓ Hash unchanged (node_modules correctly excluded)"
 else
     echo "✗ Hash changed (exclusion not working)"
+    fail=1
 fi
 
 # Cleanup
@@ -159,9 +197,11 @@ for app in shared common backend frontend admin; do
             echo "✓ $app: version file matches computed hash"
         else
             echo "✗ $app: version file mismatch"
+            fail=1
         fi
     else
         echo "✗ $app: version file not created"
+        fail=1
     fi
 done
 
@@ -184,3 +224,8 @@ find "$DEMO_DIR" -name "yeth.version" -delete
 
 echo ""
 echo "=== All tests completed ==="
+
+# Leave the demo tree clean: cleanup also runs from the EXIT trap, so invoke it
+# here and make the accumulated failure status the script's exit code.
+cleanup
+exit "$fail"

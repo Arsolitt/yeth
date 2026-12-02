@@ -390,6 +390,37 @@ func TestHashesSharedPathDepCountedPerDependent(t *testing.T) {
 	}
 }
 
+// TestHashesExternalPathDependencyComponentExclude confirms that a component
+// glob does not exclude a path dependency outside the app directory merely
+// because the synthetic ".." path component matches it, and that the
+// dependency's contents still contribute to the app hash.
+func TestHashesExternalPathDependencyComponentExclude(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "shared", "data"), "one\n")
+	appDir := writeApp(t, root, "app", "../shared")
+	writeAppFile(t, appDir, "[app]\ndependencies = [\"../shared\"]\nexclude = [\"*.*\"]\n")
+
+	g, err := discover(t, root)
+	if err != nil {
+		t.Fatalf("Discover: %v", err)
+	}
+
+	before, err := g.Hashes(ctx)
+	if err != nil {
+		t.Fatalf("Hashes before: %v", err)
+	}
+	writeFile(t, filepath.Join(root, "shared", "data"), "two\n")
+	after, err := g.Hashes(ctx)
+	if err != nil {
+		t.Fatalf("Hashes after: %v", err)
+	}
+
+	if before.Hashes["app"] == after.Hashes["app"] {
+		t.Fatalf("hash unchanged after modifying external path dependency: %s", before.Hashes["app"])
+	}
+}
+
 // --- HashesFor ---
 
 func TestHashesForSubgraphOnly(t *testing.T) {

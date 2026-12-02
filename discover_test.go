@@ -121,9 +121,14 @@ func TestDiscoverDuplicateBasenames(t *testing.T) {
 	if dup.Name != "shared" {
 		t.Errorf("dup.Name = %q, want %q", dup.Name, "shared")
 	}
+	// New resolves the root, so compare against the resolved directory.
+	resolvedRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatalf("EvalSymlinks(%s): %v", root, err)
+	}
 	wantDirs := []string{
-		filepath.Join(root, "one", "shared"),
-		filepath.Join(root, "two", "shared"),
+		filepath.Join(resolvedRoot, "one", "shared"),
+		filepath.Join(resolvedRoot, "two", "shared"),
 	}
 	if len(dup.Dirs) != 2 || dup.Dirs[0] != wantDirs[0] || dup.Dirs[1] != wantDirs[1] {
 		t.Errorf("dup.Dirs = %v, want sorted %v", dup.Dirs, wantDirs)
@@ -219,6 +224,131 @@ func TestNew(t *testing.T) {
 		}
 		if eng.Workers != runtime.GOMAXPROCS(0) {
 			t.Errorf("Workers = %d, want %d", eng.Workers, runtime.GOMAXPROCS(0))
+		}
+	})
+}
+
+func TestNewSymlinkedRoot(t *testing.T) {
+	// hashTree returns the app names and hashes for root.
+	hashTree := func(t *testing.T, root string) ([]string, map[string]string) {
+		t.Helper()
+		eng, err := New(Options{Root: root, Concurrency: 1})
+		if err != nil {
+			t.Fatalf("New(%q): %v", root, err)
+		}
+		g, err := eng.Discover(context.Background())
+		if err != nil {
+			t.Fatalf("Discover(%q): %v", root, err)
+		}
+		res, err := g.Hashes(context.Background())
+		if err != nil {
+			t.Fatalf("Hashes(%q): %v", root, err)
+		}
+		if len(res.Hashes) != len(g.Apps()) {
+			t.Fatalf("Hashes(%q) = %d hashes for %d apps", root, len(res.Hashes), len(g.Apps()))
+		}
+		return appNames(g.Apps()), res.Hashes
+	}
+
+	t.Run("mirrors the real root", func(t *testing.T) {
+		realRoot := t.TempDir()
+		appDir := writeApp(t, realRoot, "app", "../shared")
+		writeFile(t, filepath.Join(appDir, "f.txt"), "x\n")
+		writeFile(t, filepath.Join(realRoot, "shared", "s.txt"), "s\n")
+
+		link := filepath.Join(t.TempDir(), "link")
+		if err := os.Symlink(realRoot, link); err != nil {
+			t.Skipf("symlink unsupported: %v", err)
+		}
+
+		wantNames, wantHashes := hashTree(t, realRoot)
+		gotNames, gotHashes := hashTree(t, link)
+		if differs(gotNames, wantNames) {
+			t.Fatalf("symlinked Apps() = %v, want %v", gotNames, wantNames)
+		}
+		for name, want := range wantHashes {
+			if got := gotHashes[name]; got != want {
+				t.Errorf("symlinked hash(%s) = %s, want %s", name, got, want)
+			}
+		}
+	})
+
+	t.Run("relative root from another cwd", func(t *testing.T) {
+		realRoot := t.TempDir()
+		writeApp(t, realRoot, "app")
+
+		linkDir := t.TempDir()
+		target, err := filepath.Rel(linkDir, realRoot)
+		if err != nil {
+			t.Fatalf("filepath.Rel: %v", err)
+		}
+		if err := os.Symlink(target, filepath.Join(linkDir, "link")); err != nil {
+			t.Skipf("symlink unsupported: %v", err)
+		}
+
+		t.Chdir(linkDir)
+		g, err := discover(t, "link")
+		if err != nil {
+			t.Fatalf("Discover(link): %v", err)
+		}
+		got := appNames(g.Apps())
+		if len(got) != 1 || got[0] != "app" {
+			t.Fatalf("Apps() = %v, want [app]", got)
+		}
+	})
+
+	t.Run("broken symlink", func(t *testing.T) {
+		link := filepath.Join(t.TempDir(), "broken")
+		if err := os.Symlink(filepath.Join(t.TempDir(), "missing"), link); err != nil {
+			t.Skipf("symlink unsupported: %v", err)
+		}
+		_, err := New(Options{Root: link})
+		var nd *NotDirectoryError
+		if !errors.As(err, &nd) {
+			t.Fatalf("New(broken link) = %v, want *NotDirectoryError", err)
+		}
+		if nd.Path != link {
+			t.Errorf("NotDirectoryError.Path = %q, want %q", nd.Path, link)
+		}
+	})
+
+	t.Run("write versions into resolved directory", func(t *testing.T) {
+		ctx := context.Background()
+		realRoot := t.TempDir()
+		appDir := writeApp(t, realRoot, "app")
+		writeFile(t, filepath.Join(appDir, "f.txt"), "x\n")
+
+		linkParent := t.TempDir()
+		link := filepath.Join(linkParent, "link")
+		if err := os.Symlink(realRoot, link); err != nil {
+			t.Skipf("symlink unsupported: %v", err)
+		}
+
+		eng, err := New(Options{Root: link})
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+		g, err := eng.Discover(ctx)
+		if err != nil {
+			t.Fatalf("Discover: %v", err)
+		}
+		res, err := g.Hashes(ctx)
+		if err != nil {
+			t.Fatalf("Hashes: %v", err)
+		}
+		if err := g.WriteVersions(ctx, res, 0); err != nil {
+			t.Fatalf("WriteVersions: %v", err)
+		}
+
+		got, err := ReadVersion(appDir)
+		if err != nil {
+			t.Fatalf("ReadVersion(real app dir): %v", err)
+		}
+		if got != res.Hashes["app"] {
+			t.Errorf("real version = %q, want %q", got, res.Hashes["app"])
+		}
+		if _, err := os.Stat(filepath.Join(linkParent, VersionFileName)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("version file next to root symlink: err = %v, want not exist", err)
 		}
 	})
 }

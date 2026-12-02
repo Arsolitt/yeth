@@ -98,6 +98,10 @@ Flags:
 | `--jobs` | | `0` | Per-file worker count; `0` is `runtime.GOMAXPROCS(0)`. |
 | `--version` | | | Print the build version and exit. |
 
+`--app` validates and hashes only the reachable subgraph of the named
+application. An unrelated broken application does not fail the command; this is
+the intentional `HashesFor` semantics.
+
 ### Output
 
 Without `--app`, yeth prints one `hash name` line per application, sorted by
@@ -161,6 +165,9 @@ backend
 ...
 ```
 
+Path dependencies print the path exactly as declared in `yeth.toml` (for
+example `../config/api.yaml`), not an application path joined onto it.
+
 ### Short hashes
 
 `--short-hash` keeps the first `--short-hash-length` characters (default `10`):
@@ -191,6 +198,11 @@ Benchmark results:
   Standard deviation: 164.56µs
   Total time: 1.51ms
 ```
+
+In benchmark mode, `Applications processed` counts all discovered
+applications, even when `--app` restricts hashing. In normal mode, `--verbose`
+reports the number of applications in the result, so with `--app` it is the
+reachable subgraph.
 
 ## Configuration
 
@@ -386,8 +398,8 @@ Errors are typed so callers can match them with `errors.As`:
 | `*PathDependencyNotFoundError` | `App`, `Path` | An application depends on a path that does not exist. |
 | `*CircularDependencyError` | `Cycle []string` | A cycle in the application dependency graph. |
 | `*DuplicateAppError` | `Name`, `Dirs` | Two directories share an application name. |
-| `*NotDirectoryError` | `Path` | A path exists but is not a directory. |
-| `*NotFileOrDirectoryError` | `Path` | A path is neither a regular file nor a directory. |
+| `*NotDirectoryError` | `Path` | A path is not a directory: it is missing, or it exists but is not a directory. |
+| `*NotFileOrDirectoryError` | `Path` | A path is neither a regular file nor a directory, including when it is missing or cannot be statted. |
 
 `CircularDependencyError.Cycle` lists the applications in the cycle, starting
 and ending at the same name. Match struct types with `errors.As`; `ErrNoApplications`

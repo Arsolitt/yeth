@@ -434,3 +434,26 @@ func TestRun_AppVerboseCountsSubgraph(t *testing.T) {
 		t.Fatalf("stdout = %q, want it to report the reachable subgraph size (beta + gamma = 2)", stdout.String())
 	}
 }
+
+func TestRun_BenchAppReportsWholeGraphCount(t *testing.T) {
+	root := t.TempDir()
+	writeApp(t, root, "alpha", []string{"beta"})
+	writeApp(t, root, "beta", []string{"gamma"})
+	writeApp(t, root, "gamma", nil)
+	writeApp(t, root, "delta", nil)
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"--root", root, "--bench", "1", "--app", "beta"}, &stdout, &stderr)
+
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (stderr: %q)", code, stderr.String())
+	}
+	// The legacy binary reports every discovered app even when --app narrows
+	// the hashed subgraph (beta + gamma = 2).
+	if !strings.Contains(stdout.String(), "Applications processed: 4\n") {
+		t.Fatalf("stdout = %q, want it to report the whole graph size (4)", stdout.String())
+	}
+	if strings.Contains(stdout.String(), "Applications processed: 2\n") {
+		t.Fatalf("stdout = %q, must not report the hashed subgraph size", stdout.String())
+	}
+}

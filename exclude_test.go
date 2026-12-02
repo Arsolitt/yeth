@@ -187,3 +187,47 @@ func TestParseExcludeStoredPathIsCleanAndRelative(t *testing.T) {
 		t.Errorf("stored path = %q, want %q (relative, cleaned, slash-normalized)", p.path, rel)
 	}
 }
+
+func TestMatchExcludeComponentGlobSkipsSyntheticComponents(t *testing.T) {
+	appDir := t.TempDir()
+
+	for _, glob := range []string{"*.*", "*"} {
+		p, err := ParseExclude(glob, appDir)
+		if err != nil {
+			t.Fatalf("ParseExclude(%q): %v", glob, err)
+		}
+		if p.isPath {
+			t.Fatalf("%q should be a component glob", glob)
+		}
+		for _, relPath := range []string{"..", "../..", "../../.."} {
+			if MatchExclude(relPath, []ExcludePattern{p}) {
+				t.Errorf("component glob %q must not match synthetic path %q", glob, relPath)
+			}
+		}
+	}
+
+	// "*.*" must not match a path whose only real components contain no dot;
+	// before the fix the leading ".." component matched it.
+	p, err := ParseExclude("*.*", appDir)
+	if err != nil {
+		t.Fatalf("ParseExclude(*.*): %v", err)
+	}
+	if MatchExclude("../shared/README", []ExcludePattern{p}) {
+		t.Error("*.* must not match ../shared/README (only the synthetic .. matched)")
+	}
+	// README.md is a real component and legitimately matches *.*; only the
+	// synthetic ".." must stop matching.
+	if !MatchExclude("../shared/README.md", []ExcludePattern{p}) {
+		t.Error("*.* should match the real README.md component")
+	}
+
+	// Real components still match: *.log matches a genuine x.log component
+	// even below a synthetic .. component.
+	logPattern, err := ParseExclude("*.log", appDir)
+	if err != nil {
+		t.Fatalf("ParseExclude(*.log): %v", err)
+	}
+	if !MatchExclude("../shared/x.log", []ExcludePattern{logPattern}) {
+		t.Error("*.log should still match a real x.log component below ..")
+	}
+}

@@ -20,11 +20,7 @@ import (
 )
 
 // Version metadata, injected with -ldflags at build time.
-var (
-	version = "dev"
-	commit  = ""
-	date    = ""
-)
+var version = "dev"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -258,13 +254,14 @@ func runBenchmark(ctx context.Context, o *options, stdout, stderr io.Writer) err
 		if len(graph.Apps()) == 0 {
 			return yeth.ErrNoApplications
 		}
-
-		res, err := hashFor(ctx, o, graph)
-		if err != nil {
-			return err
-		}
+		// The legacy binary reports the discovered application count, not the
+		// hashed set, so --app still shows the whole graph size.
 		if i == 1 {
-			appsCount = len(res.Hashes)
+			appsCount = len(graph.Apps())
+		}
+
+		if _, err := hashFor(ctx, o, graph); err != nil {
+			return err
 		}
 		elapsed := time.Since(start)
 		times = append(times, elapsed)

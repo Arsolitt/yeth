@@ -11,7 +11,9 @@ import (
 )
 
 // Graph is an immutable collection of applications discovered by an Engine. It
-// is safe for concurrent reads.
+// is safe for concurrent reads. Returned applications and their Dependencies
+// and Excludes slices are shared with the graph; callers must treat them as
+// read-only.
 type Graph struct {
 	apps       []*App          // discovery order (sorted by config path)
 	byName     map[string]*App // keyed by application name
@@ -19,7 +21,9 @@ type Graph struct {
 	onProgress func(Progress)  // serial, caller-goroutine callbacks
 }
 
-// Apps returns the application pointers sorted by name in a fresh slice.
+// Apps returns the graph's application pointers sorted by name in a fresh
+// slice. The applications are owned by the graph; callers must not mutate them
+// or their slices.
 func (g *Graph) Apps() []*App {
 	out := make([]*App, len(g.apps))
 	copy(out, g.apps)
@@ -27,7 +31,8 @@ func (g *Graph) Apps() []*App {
 	return out
 }
 
-// App returns the application pointer for name and whether it was found.
+// App returns the application pointer for name and whether it was found. The
+// application is owned by the graph; callers must not mutate it or its slices.
 func (g *Graph) App(name string) (*App, bool) {
 	a, ok := g.byName[name]
 	return a, ok
@@ -64,7 +69,13 @@ func (g *Graph) Order() ([]*App, error) {
 	if err := g.Validate(); err != nil {
 		return nil, err
 	}
+	return g.orderValidated(), nil
+}
 
+// orderValidated returns the applications in topological order without
+// validating the graph: dependencies before dependents, ties broken by smallest
+// name. The caller must have validated the graph.
+func (g *Graph) orderValidated() []*App {
 	indeg := make(map[string]int, len(g.apps))
 	dependents := make(map[string][]string)
 	for _, app := range g.apps {
@@ -104,7 +115,7 @@ func (g *Graph) Order() ([]*App, error) {
 		ready = append(ready, added...)
 		sort.Strings(ready)
 	}
-	return order, nil
+	return order
 }
 
 // Dependencies returns the named application together with its transitive
@@ -249,11 +260,7 @@ func (g *Graph) Hashes(ctx context.Context) (*Result, error) {
 	if err := g.Validate(); err != nil {
 		return nil, err
 	}
-	order, err := g.Order()
-	if err != nil {
-		return nil, err
-	}
-	return g.compute(ctx, order)
+	return g.compute(ctx, g.orderValidated())
 }
 
 // HashesFor validates and hashes only the reachable subgraph of name: the
@@ -301,7 +308,7 @@ func (g *Graph) compute(ctx context.Context, ordered []*App) (*Result, error) {
 		bytes += ownBytes
 
 		h := sha256.New()
-		h.Write([]byte("yeth/v2\n"))
+		h.Write(hashPrefix)
 		h.Write(own[:])
 		for _, dep := range app.Dependencies {
 			var (

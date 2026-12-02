@@ -28,8 +28,3 @@ linters:
           - staticcheck
         text: 'QF1001'
         path: 'hash_test\.go'
-      # version/commit/date are injected via -ldflags at build time.
-      - linters:
-          - unused
-        text: 'is unused'
-        path: 'cmd/yeth/main\.go'

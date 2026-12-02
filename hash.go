@@ -17,6 +17,10 @@ import (
 // HashVersion is the current hashing algorithm version.
 const HashVersion = 2
 
+// hashPrefix is the domain separator prepended to every directory digest. It
+// binds the digest to the algorithm version.
+var hashPrefix = []byte(fmt.Sprintf("yeth/v%d\n", HashVersion))
+
 // hashBuffer is the streaming buffer size used while digesting files. Files are
 // never read whole.
 const hashBuffer = 32 * 1024 // 32 KiB
@@ -28,6 +32,12 @@ const hashBuffer = 32 * 1024 // 32 KiB
 // The returned digest is the raw 32 bytes; callers that need a string must
 // hex-encode it.
 func hashFileDigest(ctx context.Context, path string) (sum [sha256.Size]byte, n int64, err error) {
+	return hashFileDigestBuf(ctx, path, make([]byte, hashBuffer))
+}
+
+// hashFileDigestBuf is hashFileDigest with a caller-supplied read buffer of
+// hashBuffer bytes, so a worker goroutine can reuse one buffer across files.
+func hashFileDigestBuf(ctx context.Context, path string, buf []byte) (sum [sha256.Size]byte, n int64, err error) {
 	if err := ctx.Err(); err != nil {
 		return sum, 0, err
 	}
@@ -45,7 +55,6 @@ func hashFileDigest(ctx context.Context, path string) (sum [sha256.Size]byte, n 
 	defer f.Close()
 
 	h := sha256.New()
-	buf := make([]byte, hashBuffer)
 	for {
 		if err := ctx.Err(); err != nil {
 			return sum, n, err
@@ -176,8 +185,9 @@ func hashDirCounted(ctx context.Context, root, matchRoot string, excludes []Excl
 	)
 
 	if workers == 1 {
+		buf := make([]byte, hashBuffer)
 		for i := range jobs {
-			s, n, err := hashFileDigest(ctx, jobs[i].abs)
+			s, n, err := hashFileDigestBuf(ctx, jobs[i].abs, buf)
 			if err != nil {
 				return sum, 0, nb, err
 			}
@@ -190,6 +200,7 @@ func hashDirCounted(ctx context.Context, root, matchRoot string, excludes []Excl
 		var wg sync.WaitGroup
 		worker := func() {
 			defer wg.Done()
+			buf := make([]byte, hashBuffer)
 			for {
 				mu.Lock()
 				if hashErr != nil || scheduled >= len(jobs) {
@@ -201,7 +212,7 @@ func hashDirCounted(ctx context.Context, root, matchRoot string, excludes []Excl
 				abs := jobs[idx].abs
 				mu.Unlock()
 
-				s, n, err := hashFileDigest(ctx, abs)
+				s, n, err := hashFileDigestBuf(ctx, abs, buf)
 				if err != nil {
 					mu.Lock()
 					if hashErr == nil {

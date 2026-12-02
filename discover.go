@@ -46,7 +46,7 @@ type Progress struct {
 // Engine discovers applications under a root and computes their hashes. It does
 // not cache the filesystem; every call re-reads the tree.
 type Engine struct {
-	// Root is the resolved, absolute root directory.
+	// Root is the resolved, absolute root directory with symlinks followed.
 	Root string
 	// Workers is the resolved per-file hashing worker count.
 	Workers int
@@ -54,11 +54,12 @@ type Engine struct {
 	onProgress func(Progress)
 }
 
-// New resolves opts.Root to an absolute path, stats it, and returns an Engine.
+// New resolves opts.Root to an absolute path, follows symlinks, stats the
+// resolved path, and returns an Engine.
 //
-// A missing or non-directory root yields *NotDirectoryError; a negative
-// Concurrency yields a plain error. Concurrency 0 becomes
-// runtime.GOMAXPROCS(0).
+// A missing, broken-symlink, or non-directory root yields *NotDirectoryError
+// with the logical (pre-resolution) absolute path; a negative Concurrency
+// yields a plain error. Concurrency 0 becomes runtime.GOMAXPROCS(0).
 func New(opts Options) (*Engine, error) {
 	root := opts.Root
 	if root == "" {
@@ -68,7 +69,11 @@ func New(opts Options) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolve root %q: %w", root, err)
 	}
-	info, err := os.Stat(abs)
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return nil, &NotDirectoryError{Path: abs}
+	}
+	info, err := os.Stat(resolved)
 	if err != nil || !info.IsDir() {
 		return nil, &NotDirectoryError{Path: abs}
 	}
@@ -81,7 +86,7 @@ func New(opts Options) (*Engine, error) {
 		workers = runtime.GOMAXPROCS(0)
 	}
 
-	return &Engine{Root: abs, Workers: workers, onProgress: opts.OnProgress}, nil
+	return &Engine{Root: resolved, Workers: workers, onProgress: opts.OnProgress}, nil
 }
 
 // Discover walks the root, loads every application configuration, and returns a

@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"syscall"
 	"testing"
 )
 
@@ -189,23 +188,6 @@ func TestHashPathMissing(t *testing.T) {
 	var not *NotFileOrDirectoryError
 	if !errors.As(err, &not) {
 		t.Fatalf("HashPath(missing) = %v, want *NotFileOrDirectoryError", err)
-	}
-}
-
-// TestHashPathNonRegular returns *NotFileOrDirectoryError for a non-regular,
-// non-directory path.
-func TestHashPathNonRegular(t *testing.T) {
-	ctx := context.Background()
-	dir := t.TempDir()
-	if err := syscall.Mkfifo(filepath.Join(dir, "pipe"), 0o644); err != nil {
-		t.Skipf("mkfifo unsupported: %v", err)
-	}
-	defer os.Remove(filepath.Join(dir, "pipe"))
-
-	_, err := HashPath(ctx, filepath.Join(dir, "pipe"), nil)
-	var not *NotFileOrDirectoryError
-	if !errors.As(err, &not) {
-		t.Fatalf("HashPath(non-regular) = %v, want *NotFileOrDirectoryError", err)
 	}
 }
 

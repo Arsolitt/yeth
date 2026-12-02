@@ -68,6 +68,11 @@ func MatchExclude(relPath string, excludes []ExcludePattern) bool {
 			}
 		} else {
 			for _, comp := range strings.Split(relPath, "/") {
+				// Synthetic components produced by cleaning ("", ".", "..")
+				// are not real path entries and must not match a glob.
+				if comp == "" || comp == "." || comp == ".." {
+					continue
+				}
 				if ok, err := path.Match(p.glob, comp); err == nil && ok {
 					return true
 				}

@@ -32,6 +32,12 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      - name: go vet (windows/amd64)
+        run: GOOS=windows GOARCH=amd64 go vet ./...
+
+      - name: go vet (darwin/arm64)
+        run: GOOS=darwin GOARCH=arm64 go vet ./...
+
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
