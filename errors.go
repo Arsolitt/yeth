@@ -62,8 +62,8 @@ func (e *DuplicateAppError) Error() string {
 	return fmt.Sprintf("duplicate application %q in %s", e.Name, strings.Join(e.Dirs, ", "))
 }
 
-// NotFileOrDirectoryError reports that a path is neither a regular file nor a
-// directory.
+// NotFileOrDirectoryError reports that a path is missing, cannot be examined,
+// or is neither a regular file nor a directory.
 type NotFileOrDirectoryError struct {
 	Path string
 }
@@ -72,7 +72,7 @@ func (e *NotFileOrDirectoryError) Error() string {
 	return fmt.Sprintf("%q is neither a file nor a directory", e.Path)
 }
 
-// NotDirectoryError reports that a path exists but is not a directory.
+// NotDirectoryError reports that a path is missing or is not a directory.
 type NotDirectoryError struct {
 	Path string
 }
